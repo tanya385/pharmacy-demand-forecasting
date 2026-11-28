@@ -1,0 +1,19 @@
+data:
+  train: data/raw/train.csv
+  later: data/raw/later.csv
+  holdout: data/raw/holdout_features.csv
+  clean_train: data/processed/train_clean.csv
+  clean_later: data/processed/later_clean.csv
+target: units_sold
+id_column: record_id
+date_column: date
+group_column: locality
+text_columns: [shop_type, locality]
+numeric_features:
+  - flu_cases_reported
+  - temp_c
+  - nearby_clinics
+  - discount_pct
+  - stock_lines
+  - distance_to_hospital_km
+findings_template: reports/findings.yaml
