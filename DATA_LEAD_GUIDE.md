@@ -14,21 +14,13 @@
 | `requirements.txt`, `.gitignore` | Pinned libraries; files git must skip. |
 | `README.md` | Group id, problem id and every member's enrolment number (handbook section 5). |
 
-## Set up the repo (Snehil runs this, from their own GitHub account)
+## Set up the repo
 
-```bash
-# copy the CSVs from the ORIGINAL zip into data/raw/ (never save them from Excel)
-pip install -r requirements.txt dvc   # dvc is not in requirements.txt, to keep CI fast
-dvc init
-dvc add data/raw/train.csv data/raw/later.csv
-git add data/raw/*.dvc data/raw/.gitignore .dvc/config data/raw/holdout_features.csv
-git add README.md src tests params.yaml pytest.ini requirements.txt reports .gitignore
-git commit -m "Data checks, cleaning, DVC tracking, findings data part"
-git push
-```
+Already done in `mp232-repo-ready.zip`: `git init`, `dvc init`, and `dvc add` on train.csv and later.csv. The files are staged and **not committed**, so the first commit is Snehil's. See `FINISH.md`.
 
-Check the hash: `data/raw/train.csv.dvc` must show `md5: db60de059e97a2afeeb29580a6c9610d`.
-If it shows something else, the CSV was changed. Copy it again from the zip.
+`data/raw/train.csv.dvc` shows `md5: db60de059e97a2afeeb29580a6c9610d`, which is the original file from the zip.
+To redo it from scratch: `pip install -r requirements.txt dvc`, then `dvc init`, then `dvc add data/raw/train.csv data/raw/later.csv`.
+Use a recent DVC (3.67 works). 3.58 crashes with the newest `pathspec`.
 
 Run it all (from the repo root):
 
