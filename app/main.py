@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict, Field
 class PredictionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    date: str
     flu_cases_reported: int
     temp_c: float
     nearby_clinics: int

@@ -22,7 +22,6 @@ def test_good_prediction(monkeypatch):
     monkeypatch.setattr(api, "MODEL", FakeModel())
 
     payload = {
-        "date": "2026-01-15",
         "flu_cases_reported": 147,
         "temp_c": 10.2,
         "nearby_clinics": 12,

@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./app/
 COPY src/ ./src/
 COPY params.yaml .
+COPY models/ ./models/
 
 EXPOSE 8000
 
