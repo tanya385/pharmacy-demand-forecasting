@@ -65,7 +65,7 @@ def test_run_gives_every_findings_key():
 
 def test_ci_runs_pytest_on_push():
     text = (ROOT / ".github/workflows/ci.yml").read_text()
-    assert "\non:" in text and "true:" not in text   # must be the key on:, not true:
+    assert text.startswith("on:") and "true:" not in text   # handbook: must START with the key on:
     ci = yaml.safe_load(text)
     triggers = ci[True]                              # PyYAML reads the key on as True
     assert "push" in triggers
