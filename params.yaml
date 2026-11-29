@@ -17,3 +17,12 @@ numeric_features:
   - stock_lines
   - distance_to_hospital_km
 findings_template: reports/findings.yaml
+model_path: models/model.joblib
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: mp232-units-sold
+  registered_model_name: mp232-units-sold
+monitoring:
+  psi_bins: 10
+  later_fit_share: 0.7
+  promote_if_better_by: 0.05
