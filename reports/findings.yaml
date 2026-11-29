@@ -33,21 +33,21 @@ tracking:
   experiment_name: mp232-units-sold
   best_run_id: fccc0e24d661434e929373eb5bc05954
   registered_model_name: mp232-units-sold
-  champion_version: 1
+  champion_version: 2
 monitoring:
   psi:
-    flu_cases_reported: null
-    temp_c: null
-    nearby_clinics: null
-    discount_pct: null
-    stock_lines: null
-    distance_to_hospital_km: null
-  most_drifted_feature: null
+    flu_cases_reported: 0.074
+    temp_c: 0.0343
+    nearby_clinics: 0.0447
+    discount_pct: 0.0194
+    stock_lines: 3.76
+    distance_to_hospital_km: 0.0417
+  most_drifted_feature: stock_lines
   mae_by_group:
-    Old Town: null
-    New Town: null
-    Cantonment: null
-  worst_served_group: null
-  mae_v1_on_check: null
-  mae_v2_on_check: null
-  decision: null
+    Cantonment: 32.915
+    New Town: 33.257
+    Old Town: 164.441
+  worst_served_group: Old Town
+  mae_v1_on_check: 70.067
+  mae_v2_on_check: 50.814
+  decision: promote
