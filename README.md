@@ -19,74 +19,81 @@ SCSE3040 MLOps mini project for predicting daily pharmacy sales in Guwahati.
 | S24CSEU0610 | Navya Loshali | Service lead |
 | S24CSEU0616 | Aaditya Singh | Ops lead |
 
-## Work completed so far
+## Status: complete
 
-### Data checks and cleaning
+Every stage of the pipeline is in this repository: versioned data, the seven data checks and cleaning, MLflow tracking and registry, the FastAPI service, Docker, CI, Kubernetes, drift monitoring with a retrain, and the holdout predictions.
 
-The data-preparation code and findings are implemented:
+## Results
 
-- Added checks for seven data-quality issues: target leakage, unit mix-ups, sentinel values, duplicate rows, stuck sensors, target typos, and spelling variants.
-- Recorded the findings in `reports/findings.yaml`. Four issues were found in the training data:
-  - `units_billed_in_gst_return` is a leaking column and is removed.
-  - `discount_pct` values for `Old Town` use a fraction instead of a percentage and are corrected.
-  - `temp_c` is stuck at 38.0 from 2026-03-19 through 2026-04-06; those 117 rows are removed.
-  - Nine `units_sold` values have an extra zero and are divided by 10.
-- Confirmed that sentinel values, duplicate rows, and spelling variants were not found.
-- Added a cleaning self-check that reruns the data checks and fails if an issue remains.
-- Added eight focused pytest tests using small generated dataframes, so the tests do not require the project CSVs.
-- Added `params.yaml` for data paths and column settings, and DVC pointer files for the training and later datasets.
+### Data problems found in `train.csv`
 
-The data-lead notes in [`DATA_LEAD_GUIDE.md`](DATA_LEAD_GUIDE.md) document the investigation and cleaning decisions.
+| Problem | Present | Details |
+|---|---|---|
+| Leaking column | yes | `units_billed_in_gst_return` (filled in after the sale, missing from the holdout), dropped |
+| Unit mix-up | yes | `discount_pct` in `Old Town` stored as a fraction (factor 0.01), converted back to percent |
+| Sentinel value | no | |
+| Duplicate rows | no | |
+| Stuck sensor | yes | `temp_c` stuck at 38.0 from 2026-03-19 to 2026-04-06 (117 rows), rows dropped |
+| Target typos | yes | 9 `units_sold` values with an extra zero, divided by 10 |
+| Spelling variants | no | |
 
-### Current project status
+A self-check reruns all seven checks on the cleaned data and fails if any problem is left.
 
-The data validation and cleaning part is implemented. Model training and evaluation, service/API implementation, and operations/drift monitoring have not yet been filled in. The corresponding experiment and monitoring fields in `reports/findings.yaml` are still placeholders.
+### Model (MLflow, `sqlite:///mlflow.db`)
+
+- 4 candidate runs in experiment `mp232-units-sold`, each logging `data_sha256` and a validation `mae` (newest 20% of the cleaned train, by date).
+- v1 = linear regression (validation MAE 19.85), registered as version 1 of `mp232-units-sold`.
+
+### Monitoring and retraining (`later.csv`)
+
+| Check | Result |
+|---|---|
+| Most drifted column (PSI, 10 bins) | `stock_lines`, PSI 3.76 (all other columns below 0.08) |
+| Worst served locality (v1 MAE) | Old Town, 164.4 (Cantonment 32.9, New Town 33.3) |
+| v1 vs v2 on the newest 30% of `later.csv` | 70.07 vs 50.81 |
+| Decision (promote only if at least 5% better) | **promote**: v2 is version 2 and `@champion` |
+
+`predictions/holdout_predictions.csv` has all 250 holdout rows, predicted by the champion (v2).
 
 ## Repository layout
 
 ```text
-data/
-  raw/                   # Holdout features and DVC pointers for train/later CSVs
-reports/
-  findings.yaml          # Data-quality findings and remaining project fields
+app/main.py              FastAPI service: GET /health, POST /predict, JSON logs to stdout
 src/mp232/
-  data_checks.py         # Seven data-quality checks
-  cleaning.py            # Data-cleaning pipeline and self-check
-tests/
-  test_data_checks.py    # Focused data-check and cleaning tests
-params.yaml              # Dataset paths and column configuration
+  data_checks.py         the seven data-quality checks
+  cleaning.py            cleaning and the self-check
+  train.py               4 MLflow runs, registers v1 @champion, saves models/model.joblib
+  monitoring.py          PSI, MAE per locality, v2 retrain, the 5% promotion rule
+  predict.py             holdout predictions with the champion
+tests/                   pytest on small generated data (no CSVs, no model needed)
+data/raw/                train.csv.dvc and later.csv.dvc (DVC pointers), holdout_features.csv
+models/model.joblib      the champion pipeline the API serves
+mlflow.db                MLflow tracking and model registry
+reports/findings.yaml    the filled-in findings form
+predictions/             holdout_predictions.csv
+Dockerfile, .dockerignore
+.github/workflows/ci.yml runs pytest on every push
+k8s/                     Deployment mp232-api (2 replicas) and Service mp232-svc (80 -> 8000)
+params.yaml              paths, column lists, MLflow names, monitoring settings
 ```
 
-## Set up and run
-
-Install the Python dependencies:
+## Run the pipeline
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-The raw `train.csv` and `later.csv` files are not included in this repository; they are represented by DVC pointer files. No DVC remote is configured yet, so place those files in `data/raw/` from the supplied project data before running the pipeline. `data/raw/holdout_features.csv` is already included.
+The raw `train.csv` and `later.csv` are not in git (only their DVC pointers). Copy them from the project zip into `data/raw/` first. Never open them in Excel: that changes their hash.
 
-From the repository root, run:
+From the repository root, with `PYTHONPATH` set to `src` (`export PYTHONPATH=src` on macOS/Linux, `$env:PYTHONPATH = "src"` in Windows PowerShell):
 
 ```bash
-python -m mp232.data_checks
-python -m mp232.cleaning
+python -m mp232.data_checks     # the seven checks
+python -m mp232.cleaning        # writes data/processed/ (git-ignored)
+python -m mp232.train           # v1, once
+python -m mp232.monitoring      # PSI, MAE per group, v2, once
+python -m mp232.predict         # predictions/holdout_predictions.csv
 pytest -q
 ```
 
-The package lives under `src/`. If it is not installed into the active Python environment, set `PYTHONPATH` before running the commands:
-
-**macOS/Linux**
-
-```bash
-export PYTHONPATH=src
-```
-
-**Windows PowerShell**
-
-```powershell
-$env:PYTHONPATH = "src"
-```
-
-The data-check command prints and writes the `data_issues` section in `reports/findings.yaml`. The cleaning command writes `data/processed/train_clean.csv` and `data/processed/later_clean.csv`; these generated files are git-ignored.
+Run the API locally: `uvicorn app.main:app --port 8000`, or build the image with `docker build -t mp232-api:1.0 .`
