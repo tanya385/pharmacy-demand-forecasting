@@ -1,12 +1,40 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 import json
+import logging
+import sys
 from datetime import datetime, timezone
 
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class JsonFormatter(logging.Formatter):
+    """One JSON object per log line (handbook section 9, lab P10)."""
+
+    def format(self, record):
+        entry = {
+            "time": datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
+            "level": record.levelname,
+            "event": record.getMessage(),
+        }
+        entry.update(getattr(record, "fields", {}))
+        return json.dumps(entry)
+
+
+def make_logger():
+    logger = logging.getLogger("mp232-api")
+    handler = logging.StreamHandler(sys.stdout)  # the screen, never a file
+    handler.setFormatter(JsonFormatter())
+    logger.handlers = [handler]
+    logger.setLevel(logging.INFO)
+    logger.propagate = False  # no second, non-JSON copy from the root logger
+    return logger
+
+
+logger = make_logger()
 
 
 class PredictionRequest(BaseModel):
@@ -44,26 +72,12 @@ async def lifespan(app: FastAPI):
 
     try:
         MODEL = load_model()
-
-        print(
-            json.dumps({
-                "event": "model_loaded",
-                "status": "success" if MODEL is not None else "missing",
-            }),
-            flush=True,
-        )
+        status = "success" if MODEL is not None else "missing"
+        logger.info("model_loaded", extra={"fields": {"status": status}})
 
     except Exception as exc:
         MODEL = None
-
-        print(
-            json.dumps({
-                "event": "model_loaded",
-                "status": "failed",
-                "error": str(exc),
-            }),
-            flush=True,
-        )
+        logger.error("model_loaded", extra={"fields": {"status": "failed", "error": str(exc)}})
 
     yield
 
@@ -97,12 +111,7 @@ def predict(request: PredictionRequest):
     if hasattr(prediction, "item"):
         prediction = prediction.item()
 
-    log_entry = {
-        "time": datetime.now(timezone.utc).isoformat(),
-        "inputs": inputs,
-        "prediction": prediction,
-    }
-
-    print(json.dumps(log_entry), flush=True)
+    # shop data only: no customer or personal details are ever logged
+    logger.info("prediction", extra={"fields": {"inputs": inputs, "prediction": prediction}})
 
     return {"prediction": prediction}
