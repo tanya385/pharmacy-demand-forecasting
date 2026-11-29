@@ -30,10 +30,10 @@ data_issues:
     column: null
     true_levels: null
 tracking:
-  experiment_name: null
-  best_run_id: null
-  registered_model_name: null
-  champion_version: null
+  experiment_name: mp232-units-sold
+  best_run_id: fccc0e24d661434e929373eb5bc05954
+  registered_model_name: mp232-units-sold
+  champion_version: 1
 monitoring:
   psi:
     flu_cases_reported: null
